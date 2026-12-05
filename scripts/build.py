@@ -3,6 +3,8 @@
 Run: python scripts/build.py
 """
 import json
+import math
+import random
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -17,9 +19,9 @@ MONO = "ui-monospace, SFMono-Regular, 'Cascadia Code', Consolas, 'Liberation Mon
 
 THEMES = {
     "dark": dict(bg="#0f131a", border="#232a36", ink="#e8ebf0", muted="#8b93a3", faint="#262d3a",
-                 accent="#ff5a5f", chip="#161b24"),
+                 accent="#ff5a5f", chip="#161b24", star="#f5a344"),
     "light": dict(bg="#fbfbf9", border="#e4e4de", ink="#16191f", muted="#5f6673", faint="#e2e2dc",
-                  accent="#d1242f", chip="#f1f1ec"),
+                  accent="#d1242f", chip="#f1f1ec", star="#df6100"),
 }
 
 STYLE = """<style>
@@ -27,14 +29,18 @@ STYLE = """<style>
 @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 .d{animation:glow 6s ease-in-out infinite}
 .caret{animation:blink 1.1s steps(1) infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:.8}}
+.tw{animation:tw 4.5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.d,.caret,.tw{animation:none}}
 </style>"""
 
-# 5x7 dot-matrix glyphs for the monogram
-GLYPHS = {
-    "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
-    "K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
-}
-
+# The logo: an Archivo Bold "A" (font units, 1000/em, y up) inside a tilted orbit,
+# with a four-point star travelling round it, the same mark as the portfolio navbar.
+A_PATH = ("M6 0 270 686H454L718 0H557L508 135H209L160 0ZM252 255H465L404 424Q400 435 394.5 450.5"
+          "Q389 466 383 485Q377 504 371.5 522.5Q366 541 361 556H355Q350 537 342 511.5Q334 486 326 462.5"
+          "Q318 439 313 424Z")
+STAR_PATH = "M12 0 L14 10 L24 12 L14 14 L12 24 L10 14 L0 12 L10 10 Z"
+RX, RY, TILT, STAR = 920, 280, -14, 330
 
 def svg(h, body, t, frame=True):
     rect = (f'<rect x="0.5" y="0.5" width="{W-1}" height="{h-1}" rx="14" fill="{t["bg"]}" stroke="{t["border"]}"/>'
@@ -58,41 +64,101 @@ def chip(x, y, s, t, size=12):
             + text(x + w / 2, y + 16, s, t, size, "muted", MONO, anchor="middle")), w
 
 
-def monogram(x0, y0, t, gap=14, r=4.2, animate=True):
-    # rounded-square pixels with an offset shadow; a soft diagonal wave dims them briefly
-    s = r * 2.3
-    shadow, lit, off = [], [], []
-    for gi, ch in enumerate("AK"):
-        for row, line in enumerate(GLYPHS[ch]):
-            for col, c in enumerate(line):
-                x = x0 + (gi * 6 + col) * gap - s / 2
-                y = y0 + row * gap - s / 2
-                if c == "#":
-                    shadow.append(f'<rect x="{x + r * 0.7:.1f}" y="{y + r * 0.7:.1f}" width="{s:.1f}" height="{s:.1f}" rx="{s * 0.28:.1f}" fill="{t["faint"]}"/>')
-                    cls = f' class="d" style="animation-delay:{(gi * 6 + col + row) * 0.09:.2f}s"' if animate else ""
-                    lit.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{s:.1f}" height="{s:.1f}" rx="{s * 0.28:.1f}" fill="{t["accent"]}"{cls}/>')
-                else:
-                    off.append(f'<circle cx="{x + s / 2:.1f}" cy="{y + s / 2:.1f}" r="{r * 0.3:.1f}" fill="{t["faint"]}"/>')
-    return "".join(off + shadow + lit)
+def mark(cx, cy, scale, t, uid, stroke=1.4, animate=True):
+    """The orbit logo centred on (cx, cy); scale is pixels per font unit."""
+    orbit = f"M{RX} 0 A{RX} {RY} 0 1 1 {-RX} 0 A{RX} {RY} 0 1 1 {RX} 0"
+    star_at = f"translate({-RX * 0.5:.0f} {RY * 0.87:.0f})"  # resting spot on the near side
+    motion = (f'<animateMotion dur="6s" repeatCount="indefinite" path="{orbit}"/>' if animate else "")
+    star = (f'<g transform="{"" if animate else star_at}">{motion}'
+            f'<path d="{STAR_PATH}" transform="rotate({-TILT}) translate({-STAR / 2} {-STAR / 2}) scale({STAR / 24:.3f})" '
+            f'fill="{t["star"]}"/></g>')
+    sw = stroke / scale
+
+    def half(side, opacity, color):
+        return (f'<g clip-path="url(#{uid}-{side})"><ellipse rx="{RX}" ry="{RY}" fill="none" stroke="{t[color]}" '
+                f'stroke-opacity="{opacity}" stroke-width="{sw:.1f}"/>{star}</g>')
+
+    return (f'<defs><clipPath id="{uid}-far"><rect x="-3000" y="-3000" width="6000" height="3000"/></clipPath>'
+            f'<clipPath id="{uid}-near"><rect x="-3000" y="0" width="6000" height="3000"/></clipPath></defs>'
+            f'<g transform="translate({cx} {cy}) scale({scale})">'
+            f'<g transform="rotate({TILT})">{half("far", 0.5, "muted")}</g>'
+            f'<path d="{A_PATH}" transform="translate(-362 330) scale(1 -1)" fill="{t["ink"]}"/>'
+            f'<g transform="rotate({TILT})">{half("near", 0.9, "ink")}</g></g>')
+
+def sky(seed, n, box, t, twinkle=4):
+    """A few faint star dots inside box (x0, y0, x1, y1); some of them twinkle."""
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = box
+    out = []
+    for i in range(n):
+        x, y = rnd.uniform(x0, x1), rnd.uniform(y0, y1)
+        r = rnd.choice([0.8, 0.9, 1.1, 1.4])
+        if i < twinkle:
+            out.append(f'<circle class="tw" style="animation-delay:{rnd.uniform(0, 4.5):.1f}s" cx="{x:.0f}" cy="{y:.0f}" '
+                       f'r="{r + 0.3}" fill="{t["ink"]}"/>')
+        else:
+            out.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="{t["muted"]}" opacity="0.45"/>')
+    return "".join(out)
+
+
+def ring_path(rx, ry, start=0):
+    """Closed elliptical path starting at angle `start` (degrees), for animateMotion."""
+    a = math.radians(start)
+    x, y = rx * math.cos(a), ry * math.sin(a)
+    return f"M{x:.1f} {y:.1f} A{rx} {ry} 0 1 1 {-x:.1f} {-y:.1f} A{rx} {ry} 0 1 1 {x:.1f} {y:.1f}"
+
+
+def planet(rx, ry, t, start, dur, r=3, color="accent", animate=True):
+    """A dot travelling round an orbit of radii rx, ry (centred on 0, 0)."""
+    a = math.radians(start)
+    if not animate:
+        return f'<circle cx="{rx * math.cos(a):.1f}" cy="{ry * math.sin(a):.1f}" r="{r}" fill="{t[color]}"/>'
+    return (f'<circle r="{r}" fill="{t[color]}"><animateMotion dur="{dur}s" repeatCount="indefinite" '
+            f'path="{ring_path(rx, ry, start)}"/></circle>')
+
+
+def orbit_glyph(cx, cy, rx, t, phase, dur, core=2.2, ring_color="muted", animate=True):
+    """A tiny orbit diagram: a core dot, a tilted ring and a red planet at `phase` degrees."""
+    ry = rx * 0.32
+    return (f'<g transform="translate({cx} {cy}) rotate({TILT})">'
+            f'<ellipse rx="{rx}" ry="{ry:.1f}" fill="none" stroke="{t[ring_color]}" stroke-opacity="0.55"/>'
+            f'<circle r="{core}" fill="{t["ink"]}"/>{planet(rx, ry, t, phase, dur, 2.6, animate=animate)}</g>')
 
 
 def hero(t):
-    H = 250
-    b = [text(48, 62, "~/armancore", t, 13, "muted", MONO),
+    H, cx, cy = 250, 762, 122
+    clip = (f'<defs><clipPath id="hero-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
+            f'<linearGradient id="hero-fade" x1="0" x2="1"><stop offset="0.25" stop-color="{t["bg"]}" stop-opacity="1"/>'
+            f'<stop offset="0.62" stop-color="{t["bg"]}" stop-opacity="0"/></linearGradient></defs>')
+    # orbits rippling out from the logo; the outer ones fade before they reach the name
+    rings = []
+    for i, (rx, dashed) in enumerate([(150, False), (235, True), (330, False), (450, True), (590, False)]):
+        ry = rx * 0.3
+        dash = ' stroke-dasharray="2 7"' if dashed else ""
+        rings.append(f'<ellipse rx="{rx}" ry="{ry}" fill="none" stroke="{t["muted"]}" stroke-opacity="{0.32 - i * 0.04:.2f}"{dash}/>')
+    rings.append(planet(235, 70.5, t, 200, 48, 3.2))
+    rings.append(planet(330, 99, t, 330, 80, 2.4, "muted"))
+    rings.append(planet(450, 135, t, 140, 120, 2.8))
+    space = (f'<g clip-path="url(#hero-card)">'
+             f'<g transform="translate({cx} {cy}) rotate({TILT})">{"".join(rings)}</g>'
+             f'{sky(7, 22, (380, 18, 890, 236), t, 6)}'
+             f'<rect x="0" y="0" width="{W}" height="{H}" fill="url(#hero-fade)"/></g>')
+    b = [clip, space,
+         text(48, 62, "~/armancore", t, 13, "muted", MONO),
          f'<rect class="caret" x="142" y="51" width="8" height="14" fill="{t["accent"]}"/>',
          text(45, 134, "Arman Khan", t, 60, "ink", SANS, 700, spacing=-1.5),
          text(48, 174, "I build the interface people use and the systems behind it.", t, 18, "muted"),
          text(48, 210, "react  ·  next.js  ·  node.js  ·  postgresql", t, 12, "muted", MONO, spacing=0.5),
-         monogram(708, 76, t)]
+         f'<circle cx="{cx}" cy="{cy}" r="58" fill="{t["bg"]}"/>',  # clear space so the rings don't cross the A
+         mark(cx, cy, 0.1, t, "hero", stroke=2.6)]
     return svg(H, "".join(b), t)
 
-
 def button(label, t):
-    w = int(len(label) * 13 * 0.62 + 54)
-    b = (text(18, 27, label, t, 13, "ink", MONO, 600) + text(w - 16, 27, "↗", t, 14, "accent", MONO, anchor="end"))
+    w = int(len(label) * 13 * 0.62 + 78)
+    b = (orbit_glyph(22, 22, 10, t, 300, 9, core=1.8, animate=False)
+         + text(42, 27, label, t, 13, "ink", MONO, 600) + text(w - 16, 27, "↗", t, 14, "accent", MONO, anchor="end"))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="44" viewBox="0 0 {w} 44">'
-            f'<rect x="0.5" y="0.5" width="{w-1}" height="43" rx="8" fill="{t["bg"]}" stroke="{t["border"]}"/>{b}</svg>')
-
+            f'<rect x="0.5" y="0.5" width="{w-1}" height="43" rx="22" fill="{t["bg"]}" stroke="{t["border"]}"/>{b}</svg>')
 
 def views(count, t):
     # pill with an offset shadow; the workflow redraws it with the latest count
@@ -109,28 +175,33 @@ def views(count, t):
 
 
 def heading(num, title, right, t):
-    H = 64
-    b = [text(2, 40, num, t, 13, "accent", MONO, 700),
-         text(38, 41, title, t, 22, "ink", SANS, 700, spacing=-0.3),
-         text(898, 40, right, t, 12, "muted", MONO, anchor="end"),
-         f'<line x1="0" y1="60" x2="{W}" y2="60" stroke="{t["border"]}"/>']
+    H = 66
+    phase = {"01": 20, "02": 140, "03": 260}.get(num, 0)
+    tw = len(title) * 22 * 0.56
+    b = [orbit_glyph(16, 35, 13, t, phase, 14, core=1.8),
+         text(40, 40, num, t, 13, "accent", MONO, 700),
+         text(70, 42, title, t, 22, "ink", SANS, 700, spacing=-0.3),
+         f'<line x1="{70 + tw + 18:.0f}" y1="35" x2="{(898 - len(right) * 7.5 - 16) if right else 898:.0f}" y2="35" '
+         f'stroke="{t["muted"]}" stroke-opacity="0.5" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.6"/>',
+         text(898, 40, right, t, 12, "muted", MONO, anchor="end")]
     return svg(H, "".join(b), t, frame=False)
-
 
 def project(num, name, lang, lines, tags, t):
     H = 150
-    b = [text(32, 46, num, t, 13, "accent", MONO, 700),
+    i = int(num)
+    b = [sky(10 + i, 9, (660, 70, 890, 142), t, 2),
+         orbit_glyph(812, 112, 40, t, 70 + i * 110, 26 + i * 8, core=3),
+         text(32, 46, num, t, 13, "accent", MONO, 700),
          text(72, 47, name, t, 21, "ink", SANS, 700, spacing=-0.3),
          text(868, 46, f"{lang}  ↗", t, 12, "muted", MONO, anchor="end")]
-    for i, line in enumerate(lines):
-        b.append(text(72, 76 + i * 21, line, t, 15, "muted"))
+    for j, line in enumerate(lines):
+        b.append(text(72, 76 + j * 21, line, t, 15, "muted"))
     x = 72
     for tag in tags:
         c, w = chip(x, 112, tag, t, 11)
         b.append(c)
         x += w + 8
     return svg(H, "".join(b), t)
-
 
 def icon_color(hexcode, t):
     # near-black brand colours (Next.js, Express…) vanish on dark cards, so use the text colour
@@ -163,7 +234,9 @@ def stack(t):
             ("tools", ["Git", "GitHub Actions", "Docker", "ESLint"])]
     b, y = [], 40
     for i, (label, items) in enumerate(rows):
-        b.append(text(32, y + 15, label, t, 13, "muted", MONO))
+        b.append(f'<circle cx="36" cy="{y + 10}" r="2.6" fill="{t["accent"]}"/>'
+                 f'<circle cx="36" cy="{y + 10}" r="6" fill="none" stroke="{t["muted"]}" stroke-opacity="0.45"/>')
+        b.append(text(50, y + 15, label, t, 13, "muted", MONO))
         x = 170
         for it in items:
             if x + icon_chip_w(it) > 868:
@@ -173,17 +246,23 @@ def stack(t):
             x += w + 8
         y += 50
         if i < len(rows) - 1:
-            b.append(f'<line x1="32" y1="{y-14}" x2="868" y2="{y-14}" stroke="{t["border"]}"/>')
+            b.append(f'<line x1="32" y1="{y-14}" x2="868" y2="{y-14}" stroke="{t["muted"]}" stroke-opacity="0.45" '
+                     f'stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.4"/>')
     return svg(y + 6, "".join(b), t)
 
 
 def footer(t):
     H = 120
-    b = [text(40, 56, "Thanks for stopping by.", t, 22, "ink", SANS, 700, spacing=-0.3),
+    b = [f'<defs><clipPath id="foot-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath></defs>',
+         f'<g clip-path="url(#foot-card)">{sky(3, 12, (420, 14, 890, 106), t, 4)}'
+         f'<g transform="translate(806 60) rotate({TILT})">'
+         f'<ellipse rx="120" ry="36" fill="none" stroke="{t["muted"]}" stroke-opacity="0.3" stroke-dasharray="2 7"/>'
+         f'{planet(120, 36, t, 200, 40, 2.6)}</g></g>',
+         text(40, 56, "Thanks for stopping by.", t, 22, "ink", SANS, 700, spacing=-0.3),
          text(40, 84, "armankhan.com.np ↗", t, 13, "muted", MONO),
-         monogram(760, 39, t, gap=8, r=2.4, animate=False)]
+         f'<circle cx="806" cy="60" r="24" fill="{t["bg"]}"/>',
+         mark(806, 60, 0.042, t, "foot", stroke=1.4, animate=False)]
     return svg(H, "".join(b), t)
-
 
 PROJECTS = [
     ("01", "TriLearn", "live demo",
