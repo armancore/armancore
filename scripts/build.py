@@ -31,7 +31,11 @@ STYLE = """<style>
 .caret{animation:blink 1.1s steps(1) infinite}
 @keyframes tw{0%,100%{opacity:.15}50%{opacity:.8}}
 .tw{animation:tw 4.5s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.d,.caret,.tw{animation:none}}
+@keyframes shoot{0%{transform:translate(0,0);opacity:0}1.5%{opacity:1}7%{transform:translate(240px,80px);opacity:0}100%{transform:translate(240px,80px);opacity:0}}
+.shoot{animation:shoot 11s ease-out infinite}
+@keyframes ping{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
+.ping{transform-box:fill-box;transform-origin:center;animation:ping 3s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.d,.caret,.tw,.shoot,.ping{animation:none}.shoot{opacity:0}}
 </style>"""
 
 # The logo: an Archivo Bold "A" (font units, 1000/em, y up) inside a tilted orbit,
@@ -125,6 +129,77 @@ def orbit_glyph(cx, cy, rx, t, phase, dur, core=2.2, ring_color="muted", animate
             f'<circle r="{core}" fill="{t["ink"]}"/>{planet(rx, ry, t, phase, dur, 2.6, animate=animate)}</g>')
 
 
+
+def comet(x1, x2, y, t, dur=7, delay=0):
+    """A red comet with a fading tail that runs along a straight trail from x1 to x2."""
+    uid = f"comet{x1:.0f}{y}"
+    return (f'<defs><linearGradient id="{uid}" x1="0" x2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0.9"/></linearGradient></defs>'
+            f'<g opacity="0"><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.08;0.55;0.62;1" '
+            f'dur="{dur}s" begin="{delay}s" repeatCount="indefinite"/>'
+            f'<animateMotion path="M{x1:.0f} {y} L{x2:.0f} {y}" keyPoints="0;1;1" keyTimes="0;0.62;1" calcMode="linear" '
+            f'dur="{dur}s" begin="{delay}s" repeatCount="indefinite"/>'
+            f'<rect x="-34" y="-1" width="34" height="2" rx="1" fill="url(#{uid})"/><circle r="2.6" fill="{t["accent"]}"/></g>')
+
+
+def shooting_star(x, y, t, delay=0):
+    """A short streak that crosses the card now and then."""
+    uid = f"shoot{x}{y}"
+    return (f'<defs><linearGradient id="{uid}" x1="0" y1="0" x2="1" y2="0.33"><stop offset="0" stop-color="{t["ink"]}" stop-opacity="0"/>'
+            f'<stop offset="1" stop-color="{t["ink"]}" stop-opacity="0.9"/></linearGradient></defs>'
+            f'<g class="shoot" style="animation-delay:{delay}s"><line x1="{x - 60}" y1="{y - 20}" x2="{x}" y2="{y}" '
+            f'stroke="url(#{uid})" stroke-width="1.4" stroke-linecap="round"/><circle cx="{x}" cy="{y}" r="1.4" fill="{t["ink"]}"/></g>')
+
+
+def solar_system(cx, cy, t, scale=1.0):
+    """A red sun with three tilted orbits and their planets, for empty corners."""
+    rings, k = [], scale
+    for rx, start, dur, r, col in [(34, 40, 9, 2.4, "muted"), (62, 200, 16, 3.2, "accent"), (92, 310, 26, 2.2, "ink")]:
+        ry = rx * 0.32
+        rings.append(f'<ellipse rx="{rx * k:.1f}" ry="{ry * k:.1f}" fill="none" stroke="{t["muted"]}" stroke-opacity="0.4"'
+                     f'{" stroke-dasharray=\"2 6\"" if rx == 92 else ""}/>')
+        rings.append(planet(rx * k, ry * k, t, start, dur, r, col))
+    return (f'<g transform="translate({cx} {cy}) rotate({TILT})">'
+            f'<circle r="{9 * k:.1f}" fill="{t["accent"]}" opacity="0.18"/>'
+            f'<circle r="{4.5 * k:.1f}" fill="{t["accent"]}"/>{"".join(rings)}</g>')
+
+
+def satellite(t):
+    """A small satellite: a body with two solar panels."""
+    panel = lambda x: (f'<rect x="{x}" y="-3.5" width="12" height="7" fill="none" stroke="{t["ink"]}" stroke-width="1"/>'
+                       f'<line x1="{x + 4}" y1="-3.5" x2="{x + 4}" y2="3.5" stroke="{t["ink"]}" stroke-width="0.6"/>'
+                       f'<line x1="{x + 8}" y1="-3.5" x2="{x + 8}" y2="3.5" stroke="{t["ink"]}" stroke-width="0.6"/>')
+    return (f'{panel(-18)}{panel(6)}<line x1="-6" y1="0" x2="6" y2="0" stroke="{t["ink"]}"/>'
+            f'<rect x="-4" y="-4.5" width="8" height="9" rx="1.5" fill="{t["bg"]}" stroke="{t["ink"]}" stroke-width="1.2"/>'
+            f'<line x1="0" y1="4.5" x2="0" y2="9" stroke="{t["ink"]}"/><circle cx="0" cy="10" r="1.6" fill="{t["accent"]}"/>')
+
+
+def orbit_band(t):
+    """Closes the contributions section: a planet's horizon, a satellite crossing it, signals pinging down."""
+    H = 120
+    sat_path = "M-40 70 Q450 -10 940 70"
+    pings = "".join(f'<circle class="ping" style="animation-delay:{d}s" cx="{x}" cy="{y}" r="16" fill="none" '
+                    f'stroke="{t["accent"]}" stroke-width="1"/>' for x, y, d in [(180, 104, 0), (520, 92, 1), (760, 100, 2)])
+    lights = "".join(f'<circle class="tw" style="animation-delay:{d}s" cx="{x}" cy="{y}" r="1.6" fill="{t["accent"]}"/>'
+                     for x, y, d in [(180, 104, 0), (520, 92, 1), (760, 100, 2), (330, 97, 3.2), (640, 95, 1.8)])
+    b = [f'<defs><clipPath id="band-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
+         f'<linearGradient id="band-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0.16"/>'
+         f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0"/></linearGradient></defs>',
+         f'<g clip-path="url(#band-card)">',
+         sky(21, 26, (12, 8, 888, 70), t, 7),
+         # the planet below: a wide arc, a thin glowing atmosphere, a faint latitude line
+         f'<ellipse cx="450" cy="760" rx="900" ry="680" fill="url(#band-air)"/>',
+         f'<ellipse cx="450" cy="770" rx="880" ry="680" fill="{t["chip"]}" stroke="{t["muted"]}" stroke-opacity="0.55"/>',
+         f'<ellipse cx="450" cy="790" rx="840" ry="680" fill="none" stroke="{t["muted"]}" stroke-opacity="0.25" stroke-dasharray="2 7"/>',
+         pings, lights,
+         # the satellite's path and the satellite itself
+         f'<path d="{sat_path}" fill="none" stroke="{t["muted"]}" stroke-opacity="0.35" stroke-dasharray="1 6"/>',
+         f'<g><animateMotion path="{sat_path}" dur="26s" repeatCount="indefinite" rotate="auto"/><g transform="scale(1.35)">{satellite(t)}</g></g>',
+         shooting_star(260, 30, t, 2), shooting_star(700, 22, t, 7.5),
+         '</g>']
+    return svg(H, "".join(b), t)
+
+
 def hero(t):
     H, cx, cy = 250, 762, 122
     clip = (f'<defs><clipPath id="hero-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
@@ -183,6 +258,7 @@ def heading(num, title, right, t):
          text(70, 42, title, t, 22, "ink", SANS, 700, spacing=-0.3),
          f'<line x1="{70 + tw + 18:.0f}" y1="35" x2="{(898 - len(right) * 7.5 - 16) if right else 898:.0f}" y2="35" '
          f'stroke="{t["muted"]}" stroke-opacity="0.5" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.6"/>',
+         comet(70 + tw + 30, (898 - len(right) * 7.5 - 22) if right else 890, 35, t, 7 + int(num), int(num) * 1.3),
          text(898, 40, right, t, 12, "muted", MONO, anchor="end")]
     return svg(H, "".join(b), t, frame=False)
 
@@ -248,7 +324,13 @@ def stack(t):
         if i < len(rows) - 1:
             b.append(f'<line x1="32" y1="{y-14}" x2="868" y2="{y-14}" stroke="{t["muted"]}" stroke-opacity="0.45" '
                      f'stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.4"/>')
-    return svg(y + 6, "".join(b), t)
+    top, bottom = 50, y - 40
+    deco = [f'<line x1="36" y1="{top + 6}" x2="36" y2="{bottom - 6}" stroke="{t["accent"]}" stroke-opacity="0.35" '
+            f'stroke-dasharray="1 5" stroke-linecap="round" stroke-width="1.4"/>',
+            sky(5, 18, (560, 130, 890, 280), t, 5),
+            solar_system(745, 205, t),
+            shooting_star(640, 70, t, 3), shooting_star(470, 250, t, 8.5)]
+    return svg(y + 6, "".join(deco + b), t)
 
 
 def footer(t):
@@ -287,7 +369,7 @@ def main():
     for old in OUT.glob("*.svg"):
         old.unlink()
     for mode, t in THEMES.items():
-        files = {"hero": hero(t), "stack": stack(t), "footer": footer(t),
+        files = {"hero": hero(t), "stack": stack(t), "footer": footer(t), "orbit-band": orbit_band(t),
                  "head-work": heading("01", "Selected work", "all live", t),
                  "head-stack": heading("02", "Stack", "", t),
                  "head-commits": heading("03", "Contributions", "last 12 months", t)}
