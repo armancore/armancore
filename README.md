@@ -1,9 +1,9 @@
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg?v=16" /><img alt="Arman Khan. I build the interface people use and the systems behind it. React, Next.js, Node.js, PostgreSQL." src="assets/hero-light.svg?v=16" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg?v=17" /><img alt="Arman Khan. I build the interface people use and the systems behind it. React, Next.js, Node.js, PostgreSQL." src="assets/hero-light.svg?v=17" width="100%" /></picture>
 
-<a href="https://armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-portfolio-dark.svg?v=16" /><img alt="Portfolio" src="assets/btn-portfolio-light.svg?v=16" /></picture></a>
-<a href="https://armankhan.com.np/resume.pdf"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-resume-dark.svg?v=16" /><img alt="Resume (PDF)" src="assets/btn-resume-light.svg?v=16" /></picture></a>
-<a href="mailto:contact@armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-email-dark.svg?v=16" /><img alt="Email" src="assets/btn-email-light.svg?v=16" /></picture></a>
-<a href="https://www.linkedin.com/in/armankhan-dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg?v=16" /><img alt="LinkedIn" src="assets/btn-linkedin-light.svg?v=16" /></picture></a>
+<a href="https://armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-portfolio-dark.svg?v=17" /><img alt="Portfolio" src="assets/btn-portfolio-light.svg?v=17" /></picture></a>
+<a href="https://armankhan.com.np/resume.pdf"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-resume-dark.svg?v=17" /><img alt="Resume (PDF)" src="assets/btn-resume-light.svg?v=17" /></picture></a>
+<a href="mailto:contact@armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-email-dark.svg?v=17" /><img alt="Email" src="assets/btn-email-light.svg?v=17" /></picture></a>
+<a href="https://www.linkedin.com/in/armankhan-dev"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg?v=17" /><img alt="LinkedIn" src="assets/btn-linkedin-light.svg?v=17" /></picture></a>
 
 I'm Arman, a full-stack developer and IT student in Kathmandu. I build web apps end to end: React and Next.js on the front, Node.js or Django with PostgreSQL behind. I also built the online store for a kids' shop in my hometown, Damak.
 
@@ -11,25 +11,25 @@ The bug that taught me the most took a week to find. My password reset let anyon
 
 <br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-work-dark.svg?v=16" /><img alt="01 Selected work" src="assets/head-work-light.svg?v=16" width="100%" /></picture>
-<a href="https://trilearn-arman.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-trilearn-dark.svg?v=16" /><img alt="TriLearn: self-hosted college management system with admissions, QR attendance, marks, assignments, real-time notices and a student mobile app." src="assets/work-trilearn-light.svg?v=16" width="100%" /></picture></a>
-<a href="https://kiteen.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-kiteen-nepal-dark.svg?v=16" /><img alt="Kiteen Nepal, client work: online store and admin panel for a kids' shop in Damak." src="assets/work-kiteen-nepal-light.svg?v=16" width="100%" /></picture></a>
-<a href="https://sajilo-bus-neon.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-sajilo-bus-ticket-dark.svg?v=16" /><img alt="Sajilo Bus Ticket: bus booking with a Django REST API and React frontend, safe seat holds, eSewa payments and QR tickets." src="assets/work-sajilo-bus-ticket-light.svg?v=16" width="100%" /></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-work-dark.svg?v=17" /><img alt="01 Selected work" src="assets/head-work-light.svg?v=17" width="100%" /></picture>
+<a href="https://trilearn-arman.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-trilearn-dark.svg?v=17" /><img alt="TriLearn: self-hosted college management system with admissions, QR attendance, marks, assignments, real-time notices and a student mobile app." src="assets/work-trilearn-light.svg?v=17" width="100%" /></picture></a>
+<a href="https://kiteen.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-kiteen-nepal-dark.svg?v=17" /><img alt="Kiteen Nepal, client work: online store and admin panel for a kids' shop in Damak." src="assets/work-kiteen-nepal-light.svg?v=17" width="100%" /></picture></a>
+<a href="https://sajilo-bus-neon.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-sajilo-bus-ticket-dark.svg?v=17" /><img alt="Sajilo Bus Ticket: bus booking with a Django REST API and React frontend, safe seat holds, eSewa payments and QR tickets." src="assets/work-sajilo-bus-ticket-light.svg?v=17" width="100%" /></picture></a>
 
 **Other repos:** [Nepal-Patra](https://github.com/armancore/Nepal-Patra) · [movie-app](https://github.com/armancore/movie-app) · [VibeTyper](https://github.com/armancore/VibeTyper) · [expense-tracker](https://github.com/armancore/expense-tracker) · [Weather-App](https://github.com/armancore/Weather-App) · [task-manager](https://github.com/armancore/task-manager) · [ArticleHub](https://github.com/armancore/ArticleHub) · [portfolio](https://github.com/armancore/portfolio)
 
 <br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-stack-dark.svg?v=16" /><img alt="02 Stack" src="assets/head-stack-light.svg?v=16" width="100%" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg?v=16" /><img alt="Frontend: React, Next.js, Vite, Tailwind CSS, TypeScript, JavaScript. Backend: Node.js, Express, Django REST, Socket.IO, JWT auth. Databases: PostgreSQL, Prisma, Redis. Mobile: Expo. Languages: JavaScript, TypeScript, Python. Tools: Git, GitHub Actions, Docker, ESLint." src="assets/stack-light.svg?v=16" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-stack-dark.svg?v=17" /><img alt="02 Stack" src="assets/head-stack-light.svg?v=17" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg?v=17" /><img alt="Frontend: React, Next.js, Vite, Tailwind CSS, TypeScript, JavaScript. Backend: Node.js, Express, Django REST, Socket.IO, JWT auth. Databases: PostgreSQL, Prisma, Redis. Mobile: Expo. Languages: JavaScript, TypeScript, Python. Tools: Git, GitHub Actions, Docker, ESLint." src="assets/stack-light.svg?v=17" width="100%" /></picture>
 
 <br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-commits-dark.svg?v=16" /><img alt="03 Contributions" src="assets/head-commits-light.svg?v=16" width="100%" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=0a0a0a&border=2f2d2b&stroke=2f2d2b&ring=f5a344&fire=f5a344&currStreakLabel=f5a344&currStreakNum=f4f1ed&sideNums=f4f1ed&sideLabels=a7a49f&dates=a7a49f" /><img alt="Commit streak" src="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=f4eee3&border=ded3c0&stroke=ded3c0&ring=df6100&fire=df6100&currStreakLabel=df6100&currStreakNum=191511&sideNums=191511&sideLabels=6b645a&dates=6b645a" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-commits-dark.svg?v=17" /><img alt="03 Contributions" src="assets/head-commits-light.svg?v=17" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=0d1117&border=30363d&stroke=30363d&ring=f5a344&fire=f5a344&currStreakLabel=f5a344&currStreakNum=f4f1ed&sideNums=f4f1ed&sideLabels=9da3ab&dates=9da3ab" /><img alt="Commit streak" src="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=ffffff&border=d0d7de&stroke=d0d7de&ring=df6100&fire=df6100&currStreakLabel=df6100&currStreakNum=191511&sideNums=191511&sideLabels=656d76&dates=656d76" width="100%" /></picture>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/armancore/armancore/output/star-map-dark.svg" /><img alt="Contribution graph drawn as a star map: one star per day, brighter on busier days" src="https://raw.githubusercontent.com/armancore/armancore/output/star-map-light.svg" width="100%" /></picture>
 
 <br>
 
-<a href="https://armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg?v=16" /><img alt="Thanks for stopping by. armankhan.com.np" src="assets/footer-light.svg?v=16" width="100%" /></picture></a>
+<a href="https://armankhan.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/footer-dark.svg?v=17" /><img alt="Thanks for stopping by. armankhan.com.np" src="assets/footer-light.svg?v=17" width="100%" /></picture></a>
