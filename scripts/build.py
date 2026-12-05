@@ -17,12 +17,12 @@ ICONS = json.loads((Path(__file__).resolve().parent / "icons.json").read_text(en
 SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'Cascadia Code', Consolas, 'Liberation Mono', monospace"
 
-# the portfolio's palette, the same colours as the logo: chalk on black, sand and ink, one amber accent
+# cards sit on GitHub's own page colours; text and the one amber accent come from the logo
 THEMES = {
-    "dark": dict(bg="#0a0a0a", border="#2f2d2b", ink="#f4f1ed", muted="#a7a49f", faint="#22201e",
-                 accent="#f5a344", chip="#141312", star="#f5a344"),
-    "light": dict(bg="#f4eee3", border="#ded3c0", ink="#191511", muted="#6b645a", faint="#e4d9c6",
-                  accent="#df6100", chip="#ebe3d4", star="#df6100"),
+    "dark": dict(bg="#0d1117", border="#30363d", ink="#f4f1ed", muted="#9da3ab", faint="#21262d",
+                 accent="#f5a344", chip="#161b22", star="#f5a344"),
+    "light": dict(bg="#ffffff", border="#d0d7de", ink="#191511", muted="#656d76", faint="#eaeef2",
+                  accent="#df6100", chip="#f6f8fa", star="#df6100"),
 }
 
 STYLE = """<style>
