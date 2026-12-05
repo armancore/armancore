@@ -17,11 +17,12 @@ ICONS = json.loads((Path(__file__).resolve().parent / "icons.json").read_text(en
 SANS = "'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'Cascadia Code', Consolas, 'Liberation Mono', monospace"
 
+# the portfolio's palette, the same colours as the logo: chalk on black, sand and ink, one amber accent
 THEMES = {
-    "dark": dict(bg="#0f131a", border="#232a36", ink="#e8ebf0", muted="#8b93a3", faint="#262d3a",
-                 accent="#ff5a5f", chip="#161b24", star="#f5a344"),
-    "light": dict(bg="#fbfbf9", border="#e4e4de", ink="#16191f", muted="#5f6673", faint="#e2e2dc",
-                  accent="#d1242f", chip="#f1f1ec", star="#df6100"),
+    "dark": dict(bg="#0a0a0a", border="#2f2d2b", ink="#f4f1ed", muted="#a7a49f", faint="#22201e",
+                 accent="#f5a344", chip="#141312", star="#f5a344"),
+    "light": dict(bg="#f4eee3", border="#ded3c0", ink="#191511", muted="#6b645a", faint="#e4d9c6",
+                  accent="#df6100", chip="#ebe3d4", star="#df6100"),
 }
 
 STYLE = """<style>
@@ -162,42 +163,6 @@ def solar_system(cx, cy, t, scale=1.0):
     return (f'<g transform="translate({cx} {cy}) rotate({TILT})">'
             f'<circle r="{9 * k:.1f}" fill="{t["accent"]}" opacity="0.18"/>'
             f'<circle r="{4.5 * k:.1f}" fill="{t["accent"]}"/>{"".join(rings)}</g>')
-
-
-def satellite(t):
-    """A small satellite: a body with two solar panels."""
-    panel = lambda x: (f'<rect x="{x}" y="-3.5" width="12" height="7" fill="none" stroke="{t["ink"]}" stroke-width="1"/>'
-                       f'<line x1="{x + 4}" y1="-3.5" x2="{x + 4}" y2="3.5" stroke="{t["ink"]}" stroke-width="0.6"/>'
-                       f'<line x1="{x + 8}" y1="-3.5" x2="{x + 8}" y2="3.5" stroke="{t["ink"]}" stroke-width="0.6"/>')
-    return (f'{panel(-18)}{panel(6)}<line x1="-6" y1="0" x2="6" y2="0" stroke="{t["ink"]}"/>'
-            f'<rect x="-4" y="-4.5" width="8" height="9" rx="1.5" fill="{t["bg"]}" stroke="{t["ink"]}" stroke-width="1.2"/>'
-            f'<line x1="0" y1="4.5" x2="0" y2="9" stroke="{t["ink"]}"/><circle cx="0" cy="10" r="1.6" fill="{t["accent"]}"/>')
-
-
-def orbit_band(t):
-    """Closes the contributions section: a planet's horizon, a satellite crossing it, signals pinging down."""
-    H = 120
-    sat_path = "M-40 70 Q450 -10 940 70"
-    pings = "".join(f'<circle class="ping" style="animation-delay:{d}s" cx="{x}" cy="{y}" r="16" fill="none" '
-                    f'stroke="{t["accent"]}" stroke-width="1"/>' for x, y, d in [(180, 104, 0), (520, 92, 1), (760, 100, 2)])
-    lights = "".join(f'<circle class="tw" style="animation-delay:{d}s" cx="{x}" cy="{y}" r="1.6" fill="{t["accent"]}"/>'
-                     for x, y, d in [(180, 104, 0), (520, 92, 1), (760, 100, 2), (330, 97, 3.2), (640, 95, 1.8)])
-    b = [f'<defs><clipPath id="band-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
-         f'<linearGradient id="band-air" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0.16"/>'
-         f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0"/></linearGradient></defs>',
-         f'<g clip-path="url(#band-card)">',
-         sky(21, 26, (12, 8, 888, 70), t, 7),
-         # the planet below: a wide arc, a thin glowing atmosphere, a faint latitude line
-         f'<ellipse cx="450" cy="760" rx="900" ry="680" fill="url(#band-air)"/>',
-         f'<ellipse cx="450" cy="770" rx="880" ry="680" fill="{t["chip"]}" stroke="{t["muted"]}" stroke-opacity="0.55"/>',
-         f'<ellipse cx="450" cy="790" rx="840" ry="680" fill="none" stroke="{t["muted"]}" stroke-opacity="0.25" stroke-dasharray="2 7"/>',
-         pings, lights,
-         # the satellite's path and the satellite itself
-         f'<path d="{sat_path}" fill="none" stroke="{t["muted"]}" stroke-opacity="0.35" stroke-dasharray="1 6"/>',
-         f'<g><animateMotion path="{sat_path}" dur="26s" repeatCount="indefinite" rotate="auto"/><g transform="scale(1.35)">{satellite(t)}</g></g>',
-         shooting_star(260, 30, t, 2), shooting_star(700, 22, t, 7.5),
-         '</g>']
-    return svg(H, "".join(b), t)
 
 
 def hero(t):
@@ -369,7 +334,7 @@ def main():
     for old in OUT.glob("*.svg"):
         old.unlink()
     for mode, t in THEMES.items():
-        files = {"hero": hero(t), "stack": stack(t), "footer": footer(t), "orbit-band": orbit_band(t),
+        files = {"hero": hero(t), "stack": stack(t), "footer": footer(t),
                  "head-work": heading("01", "Selected work", "all live", t),
                  "head-stack": heading("02", "Stack", "", t),
                  "head-commits": heading("03", "Contributions", "last 12 months", t)}
@@ -390,9 +355,87 @@ def build_views(count, out):
         (out / f"views-{mode}.svg").write_text(views(count, t), encoding="utf-8")
 
 
+LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2, "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def star_map(weeks, t):
+    """The contribution calendar as a night sky: each day is a star, brighter on busier days.
+    The busiest days twinkle, nearby bright days join into faint constellations, and a comet
+    crosses the year now and then."""
+    H, x0, y0, gap = 178, 52, 62, 15.4
+    days = []  # (x, y, level, date)
+    for wi, week in enumerate(weeks):
+        for d in week["contributionDays"]:
+            days.append((x0 + wi * gap, y0 + d["weekday"] * gap, LEVELS.get(d["contributionLevel"], 0), d["date"]))
+
+    # month labels where a new month starts
+    labels, last, last_w = [], None, -9
+    for wi, week in enumerate(weeks):
+        m = int(week["contributionDays"][-1]["date"][5:7])
+        if m != last and wi - last_w >= 3 and wi < len(weeks) - 2:
+            labels.append(text(x0 + wi * gap - 4, 40, MONTHS[m - 1].lower(), t, 11, "muted", MONO))
+            last_w = wi
+        last = m
+
+    # faint constellation lines between bright days that sit close together
+    bright = [d for d in days if d[2] >= 3]
+    lines = []
+    for i, a in enumerate(bright):
+        for b in bright[i + 1:i + 6]:
+            dist = math.hypot(a[0] - b[0], a[1] - b[1])
+            if 0 < dist <= gap * 2.3:
+                lines.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}"/>')
+                break
+
+    rnd = random.Random(42)
+    stars = []
+    size = {1: 6.5, 2: 8.5, 3: 10.5, 4: 12.5}
+    alpha = {1: 0.5, 2: 0.7, 3: 0.88, 4: 1}
+    for x, y, lv, date in days:
+        if lv == 0:
+            stars.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1" fill="{t["muted"]}" opacity="0.35"/>')
+            continue
+        k = size[lv] / 24
+        tw = (f' class="tw" style="animation-delay:{rnd.uniform(0, 4.5):.1f}s"' if lv == 4 else "")
+        glow = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size[lv] * 0.55:.1f}" fill="{t["accent"]}" opacity="0.16"/>'
+                if lv >= 3 else "")
+        stars.append(f'{glow}<path{tw} d="{STAR_PATH}" transform="translate({x - size[lv] / 2:.1f} {y - size[lv] / 2:.1f}) '
+                     f'scale({k:.3f})" fill="{t["accent"]}" opacity="{alpha[lv]}"><title>{date}</title></path>')
+
+    comet_path = f"M-80 {y0 - 26} Q450 {y0 + 40} 980 {y0 + 120}"
+    b = [f'<defs><clipPath id="map-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
+         f'<linearGradient id="map-tail" x1="0" x2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0"/>'
+         f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0.85"/></linearGradient></defs>',
+         *labels,
+         f'<g stroke="{t["accent"]}" stroke-opacity="0.28" stroke-width="0.8">{"".join(lines)}</g>',
+         *stars,
+         # the comet: a bright head with a fading tail, crossing the year every 14 seconds
+         f'<g clip-path="url(#map-card)"><g opacity="0"><animate attributeName="opacity" values="0;1;1;0;0" '
+         f'keyTimes="0;0.04;0.4;0.46;1" dur="14s" begin="1s" repeatCount="indefinite"/>'
+         f'<animateMotion path="{comet_path}" keyPoints="0;1;1" keyTimes="0;0.46;1" calcMode="linear" rotate="auto" '
+         f'dur="14s" begin="1s" repeatCount="indefinite"/>'
+         f'<rect x="-90" y="-1.5" width="90" height="3" rx="1.5" fill="url(#map-tail)"/>'
+         f'<circle r="5" fill="{t["accent"]}" opacity="0.25"/><circle r="2.8" fill="{t["ink"]}"/></g></g>',
+         ]
+    return svg(H, "".join(b), t)
+
+
+def build_graph(data_file, out):
+    # used by the workflow: python scripts/build.py --graph contributions.json dist
+    data = json.loads(Path(data_file).read_text(encoding="utf-8"))
+    weeks = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
+    out = Path(out)
+    out.mkdir(exist_ok=True)
+    for mode, t in THEMES.items():
+        (out / f"star-map-{mode}.svg").write_text(star_map(weeks, t), encoding="utf-8")
+
+
 if __name__ == "__main__":
     import sys
     if len(sys.argv) == 4 and sys.argv[1] == "--views":
         build_views(int(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) == 4 and sys.argv[1] == "--graph":
+        build_graph(sys.argv[2], sys.argv[3])
     else:
         main()
