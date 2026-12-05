@@ -378,14 +378,13 @@ def star_map(weeks, t):
         last = m
 
     # random strikes: every build (the workflow runs every 3 hours) picks new targets, moments,
-    # directions and speeds. Busier days are likelier to be hit; blasts never overlap.
+    # directions and speeds. Any day with a commit can be hit; blasts never overlap.
     rnd = random.Random()
     cycle, blast = 30.0, 34
     e = f'dur="{cycle}s" repeatCount="indefinite"'
     kt = lambda *v: ";".join(f"{min(max(x / cycle, 0), 1):.4f}" for x in v)  # seconds -> loop fractions
-    pool = [d for d in days if d[2] >= 2]
+    pool = [d for d in days if d[2] >= 1]  # any day with a commit, all equally likely
     rnd.shuffle(pool)
-    pool.sort(key=lambda d: -d[2] - rnd.random() * 1.5)
     impact, clock = [], rnd.uniform(0.3, 1.2)
     for tx, ty, _, _ in pool:
         flight = rnd.uniform(0.8, 1.5)
