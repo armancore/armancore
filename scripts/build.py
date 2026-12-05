@@ -361,8 +361,8 @@ MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 def star_map(weeks, t):
     """The contribution calendar as glowing dots, bigger and brighter on busier days. Asteroids
-    strike random days at random moments: the shockwave blasts the day and the dots around it
-    away, and they grow back a moment later."""
+    keep striking random commit days: the shockwave blasts the day and the dots around it away,
+    and they grow back a moment later."""
     H, x0, y0, gap = 182, 52, 62, 15.4
     days = []  # (x, y, level, date)
     for wi, week in enumerate(weeks):
@@ -377,27 +377,38 @@ def star_map(weeks, t):
             last_w = wi
         last = m
 
-    # random strikes: every build (the workflow runs every 3 hours) picks new targets, moments,
-    # directions and speeds. Any day with a commit can be hit; blasts never overlap.
+    # nonstop random strikes over a long loop, so it never feels like a short replay. Every build
+    # (the workflow runs every 3 hours) deals a new set. Any day with a commit can be hit, several
+    # asteroids can be in the air at once, and a dot is never caught by two blasts at the same time.
     rnd = random.Random()
-    cycle, blast = 30.0, 34
+    cycle, blast, regrow = 120.0, 34, 1.9
     e = f'dur="{cycle}s" repeatCount="indefinite"'
     kt = lambda *v: ";".join(f"{min(max(x / cycle, 0), 1):.4f}" for x in v)  # seconds -> loop fractions
-    pool = [d for d in days if d[2] >= 1]  # any day with a commit, all equally likely
-    rnd.shuffle(pool)
-    impact, clock = [], rnd.uniform(0.3, 1.2)
-    for tx, ty, _, _ in pool:
+    pool = [d for d in days if d[2] >= 1]
+    near = {(x, y): [(i, math.hypot(x - d[0], y - d[1])) for i, d in enumerate(days)
+                     if math.hypot(x - d[0], y - d[1]) <= blast] for x, y, _, _ in pool}
+    busy = [[] for _ in days]  # (from, to) windows when each dot is already blasted
+    impact, clock = [], 0.0
+    while pool:
         flight = rnd.uniform(0.8, 1.5)
-        if clock + flight + 2.2 > cycle:
+        start = clock
+        hit = start + flight
+        if hit + regrow + 0.4 > cycle:
             break
-        if any(math.hypot(tx - ox, ty - oy) < blast * 2.2 for ox, oy, *_ in impact):
+        for _ in range(25):  # pick a random commit day whose area is free at that moment
+            tx, ty, _, _ = rnd.choice(pool)
+            if all(not (a < hit + regrow + 0.4 and hit - 0.1 < b) for i, _ in near[(tx, ty)] for a, b in busy[i]):
+                break
+        else:
+            clock += 0.3
             continue
-        angle = rnd.uniform(-60, 60)  # degrees from straight down
-        dist = rnd.uniform(190, 280)
-        sx = tx - math.sin(math.radians(angle)) * dist
-        sy = ty - math.cos(math.radians(angle)) * dist
-        impact.append((tx, ty, clock, clock + flight, sx, sy))
-        clock += flight * rnd.uniform(0.35, 1.1) + rnd.uniform(0.2, 1.6)
+        for i, dist in near[(tx, ty)]:
+            busy[i].append((hit - 0.1, hit + regrow + 0.4))
+        angle = rnd.uniform(-65, 65)  # degrees from straight down
+        dist = rnd.uniform(190, 290)
+        impact.append((tx, ty, start, hit, tx - math.sin(math.radians(angle)) * dist,
+                       ty - math.cos(math.radians(angle)) * dist))
+        clock += rnd.uniform(0.35, 1.5)  # the next one is often already on its way
 
     radius = {0: 1.6, 1: 3.0, 2: 3.9, 3: 4.8, 4: 5.8}
     alpha = {0: 1, 1: 0.45, 2: 0.65, 3: 0.85, 4: 1}
@@ -405,18 +416,21 @@ def star_map(weeks, t):
     for x, y, lv, date in days:
         fill = t["faint"] if lv == 0 else t["accent"]
         r, op = radius[lv], alpha[lv]
-        anim = ""
-        # blasted away by the first impact whose shockwave reaches it, then grows back
+        # every blast that reaches this dot: it swells, vanishes, then grows back
+        rv, ov, ks = [r], [op], [0.0]
         for tx, ty, _, hit, _, _ in impact:
             dist = math.hypot(x - tx, y - ty)
             if dist <= blast:
                 h = hit + (dist / blast) * 0.36      # the wave reaches farther dots a moment later
-                back, done = h + 1.2, h + 1.7
-                anim = (f'<animate attributeName="r" values="{r};{r};{r * 1.6:.1f};0;0;{r};{r}" '
-                        f'keyTimes="{kt(0, h, h + 0.07, h + 0.24, back, done, cycle)}" {e}/>'
-                        f'<animate attributeName="opacity" values="{op};{op};1;0;0;{op};{op}" '
-                        f'keyTimes="{kt(0, h, h + 0.07, h + 0.24, back, done, cycle)}" {e}/>')
-                break
+                for k, rr, oo in [(h, r, op), (h + 0.07, r * 1.6, 1), (h + 0.24, 0, 0),
+                                  (h + 1.2, 0, 0), (h + 1.7, r, op)]:
+                    ks.append(k); rv.append(rr); ov.append(oo)
+        anim = ""
+        if len(ks) > 1:
+            ks.append(cycle); rv.append(r); ov.append(op)
+            keys = kt(*ks)
+            anim = (f'<animate attributeName="r" values="{";".join(f"{v:.1f}" for v in rv)}" keyTimes="{keys}" {e}/>'
+                    f'<animate attributeName="opacity" values="{";".join(f"{v:g}" for v in ov)}" keyTimes="{keys}" {e}/>')
         glow = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.9:.1f}" fill="{t["accent"]}" opacity="0.12"/>'
                 if lv == 4 and not anim else "")
         dots.append(f'{glow}<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" opacity="{op}">'
