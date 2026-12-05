@@ -361,8 +361,8 @@ MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 def star_map(weeks, t):
     """The contribution calendar as glowing dots, bigger and brighter on busier days. Asteroids
-    strike the busiest days one after another: the shockwave blasts the day and the dots around
-    it away, and they grow back a moment later."""
+    strike random days at random moments: the shockwave blasts the day and the dots around it
+    away, and they grow back a moment later."""
     H, x0, y0, gap = 182, 52, 62, 15.4
     days = []  # (x, y, level, date)
     for wi, week in enumerate(weeks):
@@ -377,14 +377,28 @@ def star_map(weeks, t):
             last_w = wi
         last = m
 
-    # the busiest days, spread across the year, are the targets
-    top = sorted([d for d in days if d[2] == 4] or [d for d in days if d[2] >= 3], key=lambda d: d[0])
-    n = min(6, len(top))
-    targets = [top[round(i * (len(top) - 1) / max(n - 1, 1))] for i in range(n)] if n else []
-    cycle, flight, step, blast = 12.0, 1.1, 1.6, 34
+    # random strikes: every build (the workflow runs every 3 hours) picks new targets, moments,
+    # directions and speeds. Busier days are likelier to be hit; blasts never overlap.
+    rnd = random.Random()
+    cycle, blast = 30.0, 34
     e = f'dur="{cycle}s" repeatCount="indefinite"'
-    kt = lambda *v: ";".join(f"{x:.4f}" for x in v)
-    impact = [(tx, ty, (i * step + flight) / cycle) for i, (tx, ty, _, _) in enumerate(targets)]
+    kt = lambda *v: ";".join(f"{min(max(x / cycle, 0), 1):.4f}" for x in v)  # seconds -> loop fractions
+    pool = [d for d in days if d[2] >= 2]
+    rnd.shuffle(pool)
+    pool.sort(key=lambda d: -d[2] - rnd.random() * 1.5)
+    impact, clock = [], rnd.uniform(0.3, 1.2)
+    for tx, ty, _, _ in pool:
+        flight = rnd.uniform(0.8, 1.5)
+        if clock + flight + 2.2 > cycle:
+            break
+        if any(math.hypot(tx - ox, ty - oy) < blast * 2.2 for ox, oy, *_ in impact):
+            continue
+        angle = rnd.uniform(-60, 60)  # degrees from straight down
+        dist = rnd.uniform(190, 280)
+        sx = tx - math.sin(math.radians(angle)) * dist
+        sy = ty - math.cos(math.radians(angle)) * dist
+        impact.append((tx, ty, clock, clock + flight, sx, sy))
+        clock += flight * rnd.uniform(0.35, 1.1) + rnd.uniform(0.2, 1.6)
 
     radius = {0: 1.6, 1: 3.0, 2: 3.9, 3: 4.8, 4: 5.8}
     alpha = {0: 1, 1: 0.45, 2: 0.65, 3: 0.85, 4: 1}
@@ -394,15 +408,15 @@ def star_map(weeks, t):
         r, op = radius[lv], alpha[lv]
         anim = ""
         # blasted away by the first impact whose shockwave reaches it, then grows back
-        for tx, ty, f1 in impact:
+        for tx, ty, _, hit, _, _ in impact:
             dist = math.hypot(x - tx, y - ty)
             if dist <= blast:
-                h = f1 + (dist / blast) * 0.03       # the wave reaches farther dots a moment later
-                back, done = h + 0.1, h + 0.14
+                h = hit + (dist / blast) * 0.36      # the wave reaches farther dots a moment later
+                back, done = h + 1.2, h + 1.7
                 anim = (f'<animate attributeName="r" values="{r};{r};{r * 1.6:.1f};0;0;{r};{r}" '
-                        f'keyTimes="{kt(0, h, h + 0.006, h + 0.02, back, done, 1)}" {e}/>'
+                        f'keyTimes="{kt(0, h, h + 0.07, h + 0.24, back, done, cycle)}" {e}/>'
                         f'<animate attributeName="opacity" values="{op};{op};1;0;0;{op};{op}" '
-                        f'keyTimes="{kt(0, h, h + 0.006, h + 0.02, back, done, 1)}" {e}/>')
+                        f'keyTimes="{kt(0, h, h + 0.07, h + 0.24, back, done, cycle)}" {e}/>')
                 break
         glow = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.9:.1f}" fill="{t["accent"]}" opacity="0.12"/>'
                 if lv == 4 and not anim else "")
@@ -411,22 +425,20 @@ def star_map(weeks, t):
 
     strikes = []
     rock = "M-4 -3 L1 -5 L5 -2 L4 3 L-1 5 L-5 2 Z"
-    for i, (tx, ty, f1) in enumerate(impact):
-        f0 = i * step / cycle
-        f2 = f1 + 0.07
-        sx, sy = tx + 230, ty - 150  # in from the upper right
+    for tx, ty, start, hit, sx, sy in impact:
+        end = hit + 0.84
         strikes.append(
             f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" '
-            f'keyTimes="{kt(0, f0, f0 + 0.004, f1, f1 + 0.002, 1)}" {e}/>'
+            f'keyTimes="{kt(0, start, start + 0.05, hit, hit + 0.03, cycle)}" {e}/>'
             f'<animateMotion path="M{sx:.1f} {sy:.1f} L{tx:.1f} {ty:.1f}" keyPoints="0;0;1;1" '
-            f'keyTimes="{kt(0, f0, f1, 1)}" calcMode="linear" rotate="auto" {e}/>'
+            f'keyTimes="{kt(0, start, hit, cycle)}" calcMode="linear" rotate="auto" {e}/>'
             f'<path d="M-70 -1 L-4 -4.5 L-4 4.5 L-70 1 Z" fill="url(#ast-tail)"/>'
             f'<circle r="7" fill="{t["accent"]}" opacity="0.3"/>'
             f'<path d="{rock}" transform="scale(1.5)" fill="{t["muted"]}" stroke="{t["ink"]}" stroke-width="0.7"/></g>'
             # the shockwave
             f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="0" fill="none" stroke="{t["accent"]}" stroke-width="2" opacity="0">'
-            f'<animate attributeName="r" values="0;0;{blast + 4};{blast + 4}" keyTimes="{kt(0, f1, f2, 1)}" {e}/>'
-            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt(0, f1, f1 + 0.004, f2, 1)}" {e}/></circle>')
+            f'<animate attributeName="r" values="0;0;{blast + 4};{blast + 4}" keyTimes="{kt(0, hit, end, cycle)}" {e}/>'
+            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt(0, hit, hit + 0.05, end, cycle)}" {e}/></circle>')
 
     b = [f'<defs><clipPath id="map-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
          f'<linearGradient id="ast-tail" x1="0" x2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0"/>'
