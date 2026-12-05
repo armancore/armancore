@@ -28,7 +28,7 @@ The bug that taught me the most took a week to find. My password reset let anyon
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-commits-dark.svg?v=17" /><img alt="03 Contributions" src="assets/head-commits-light.svg?v=17" width="100%" /></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=0d1117&border=30363d&stroke=30363d&ring=f5a344&fire=f5a344&currStreakLabel=f5a344&currStreakNum=f4f1ed&sideNums=f4f1ed&sideLabels=9da3ab&dates=9da3ab" /><img alt="Commit streak" src="https://streak-stats.demolab.com?user=armancore&hide_border=false&border_radius=14&card_width=900&background=ffffff&border=d0d7de&stroke=d0d7de&ring=df6100&fire=df6100&currStreakLabel=df6100&currStreakNum=191511&sideNums=191511&sideLabels=656d76&dates=656d76" width="100%" /></picture>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/armancore/armancore/output/star-map-dark.svg?v=anyday" /><img alt="Contribution graph: one dot per day, bigger and brighter on busier days, with asteroids striking the busiest ones" src="https://raw.githubusercontent.com/armancore/armancore/output/star-map-light.svg?v=anyday" width="100%" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/armancore/armancore/output/star-map-dark.svg?v=nonstop" /><img alt="Contribution graph: one dot per day, bigger and brighter on busier days, with asteroids striking the busiest ones" src="https://raw.githubusercontent.com/armancore/armancore/output/star-map-light.svg?v=nonstop" width="100%" /></picture>
 
 <br>
 
