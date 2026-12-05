@@ -360,66 +360,81 @@ MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
 
 def star_map(weeks, t):
-    """The contribution calendar as a night sky: each day is a star, brighter on busier days.
-    The busiest days twinkle, nearby bright days join into faint constellations, and a comet
-    crosses the year now and then."""
-    H, x0, y0, gap = 178, 52, 62, 15.4
+    """The contribution calendar as glowing dots, bigger and brighter on busier days. Asteroids
+    strike the busiest days one after another: the shockwave blasts the day and the dots around
+    it away, and they grow back a moment later."""
+    H, x0, y0, gap = 182, 52, 62, 15.4
     days = []  # (x, y, level, date)
     for wi, week in enumerate(weeks):
         for d in week["contributionDays"]:
             days.append((x0 + wi * gap, y0 + d["weekday"] * gap, LEVELS.get(d["contributionLevel"], 0), d["date"]))
 
-    # month labels where a new month starts
     labels, last, last_w = [], None, -9
     for wi, week in enumerate(weeks):
         m = int(week["contributionDays"][-1]["date"][5:7])
         if m != last and wi - last_w >= 3 and wi < len(weeks) - 2:
-            labels.append(text(x0 + wi * gap - 4, 40, MONTHS[m - 1].lower(), t, 11, "muted", MONO))
+            labels.append(text(x0 + wi * gap - 6, 40, MONTHS[m - 1].lower(), t, 11, "muted", MONO))
             last_w = wi
         last = m
 
-    # faint constellation lines between bright days that sit close together
-    bright = [d for d in days if d[2] >= 3]
-    lines = []
-    for i, a in enumerate(bright):
-        for b in bright[i + 1:i + 6]:
-            dist = math.hypot(a[0] - b[0], a[1] - b[1])
-            if 0 < dist <= gap * 2.3:
-                lines.append(f'<line x1="{a[0]:.1f}" y1="{a[1]:.1f}" x2="{b[0]:.1f}" y2="{b[1]:.1f}"/>')
-                break
+    # the busiest days, spread across the year, are the targets
+    top = sorted([d for d in days if d[2] == 4] or [d for d in days if d[2] >= 3], key=lambda d: d[0])
+    n = min(6, len(top))
+    targets = [top[round(i * (len(top) - 1) / max(n - 1, 1))] for i in range(n)] if n else []
+    cycle, flight, step, blast = 12.0, 1.1, 1.6, 34
+    e = f'dur="{cycle}s" repeatCount="indefinite"'
+    kt = lambda *v: ";".join(f"{x:.4f}" for x in v)
+    impact = [(tx, ty, (i * step + flight) / cycle) for i, (tx, ty, _, _) in enumerate(targets)]
 
-    rnd = random.Random(42)
-    stars = []
-    size = {1: 6.5, 2: 8.5, 3: 10.5, 4: 12.5}
-    alpha = {1: 0.5, 2: 0.7, 3: 0.88, 4: 1}
+    radius = {0: 1.6, 1: 3.0, 2: 3.9, 3: 4.8, 4: 5.8}
+    alpha = {0: 1, 1: 0.45, 2: 0.65, 3: 0.85, 4: 1}
+    dots = []
     for x, y, lv, date in days:
-        if lv == 0:
-            stars.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1" fill="{t["muted"]}" opacity="0.35"/>')
-            continue
-        k = size[lv] / 24
-        tw = (f' class="tw" style="animation-delay:{rnd.uniform(0, 4.5):.1f}s"' if lv == 4 else "")
-        glow = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size[lv] * 0.55:.1f}" fill="{t["accent"]}" opacity="0.16"/>'
-                if lv >= 3 else "")
-        stars.append(f'{glow}<path{tw} d="{STAR_PATH}" transform="translate({x - size[lv] / 2:.1f} {y - size[lv] / 2:.1f}) '
-                     f'scale({k:.3f})" fill="{t["accent"]}" opacity="{alpha[lv]}"><title>{date}</title></path>')
+        fill = t["faint"] if lv == 0 else t["accent"]
+        r, op = radius[lv], alpha[lv]
+        anim = ""
+        # blasted away by the first impact whose shockwave reaches it, then grows back
+        for tx, ty, f1 in impact:
+            dist = math.hypot(x - tx, y - ty)
+            if dist <= blast:
+                h = f1 + (dist / blast) * 0.03       # the wave reaches farther dots a moment later
+                back, done = h + 0.1, h + 0.14
+                anim = (f'<animate attributeName="r" values="{r};{r};{r * 1.6:.1f};0;0;{r};{r}" '
+                        f'keyTimes="{kt(0, h, h + 0.006, h + 0.02, back, done, 1)}" {e}/>'
+                        f'<animate attributeName="opacity" values="{op};{op};1;0;0;{op};{op}" '
+                        f'keyTimes="{kt(0, h, h + 0.006, h + 0.02, back, done, 1)}" {e}/>')
+                break
+        glow = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.9:.1f}" fill="{t["accent"]}" opacity="0.12"/>'
+                if lv == 4 and not anim else "")
+        dots.append(f'{glow}<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="{fill}" opacity="{op}">'
+                    f'<title>{date}</title>{anim}</circle>')
 
-    comet_path = f"M-80 {y0 - 26} Q450 {y0 + 40} 980 {y0 + 120}"
+    strikes = []
+    rock = "M-4 -3 L1 -5 L5 -2 L4 3 L-1 5 L-5 2 Z"
+    for i, (tx, ty, f1) in enumerate(impact):
+        f0 = i * step / cycle
+        f2 = f1 + 0.07
+        sx, sy = tx + 230, ty - 150  # in from the upper right
+        strikes.append(
+            f'<g opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" '
+            f'keyTimes="{kt(0, f0, f0 + 0.004, f1, f1 + 0.002, 1)}" {e}/>'
+            f'<animateMotion path="M{sx:.1f} {sy:.1f} L{tx:.1f} {ty:.1f}" keyPoints="0;0;1;1" '
+            f'keyTimes="{kt(0, f0, f1, 1)}" calcMode="linear" rotate="auto" {e}/>'
+            f'<path d="M-70 -1 L-4 -4.5 L-4 4.5 L-70 1 Z" fill="url(#ast-tail)"/>'
+            f'<circle r="7" fill="{t["accent"]}" opacity="0.3"/>'
+            f'<path d="{rock}" transform="scale(1.5)" fill="{t["muted"]}" stroke="{t["ink"]}" stroke-width="0.7"/></g>'
+            # the shockwave
+            f'<circle cx="{tx:.1f}" cy="{ty:.1f}" r="0" fill="none" stroke="{t["accent"]}" stroke-width="2" opacity="0">'
+            f'<animate attributeName="r" values="0;0;{blast + 4};{blast + 4}" keyTimes="{kt(0, f1, f2, 1)}" {e}/>'
+            f'<animate attributeName="opacity" values="0;0;1;0;0" keyTimes="{kt(0, f1, f1 + 0.004, f2, 1)}" {e}/></circle>')
+
     b = [f'<defs><clipPath id="map-card"><rect x="1" y="1" width="{W-2}" height="{H-2}" rx="13"/></clipPath>'
-         f'<linearGradient id="map-tail" x1="0" x2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0"/>'
-         f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0.85"/></linearGradient></defs>',
-         *labels,
-         f'<g stroke="{t["accent"]}" stroke-opacity="0.28" stroke-width="0.8">{"".join(lines)}</g>',
-         *stars,
-         # the comet: a bright head with a fading tail, crossing the year every 14 seconds
-         f'<g clip-path="url(#map-card)"><g opacity="0"><animate attributeName="opacity" values="0;1;1;0;0" '
-         f'keyTimes="0;0.04;0.4;0.46;1" dur="14s" begin="1s" repeatCount="indefinite"/>'
-         f'<animateMotion path="{comet_path}" keyPoints="0;1;1" keyTimes="0;0.46;1" calcMode="linear" rotate="auto" '
-         f'dur="14s" begin="1s" repeatCount="indefinite"/>'
-         f'<rect x="-90" y="-1.5" width="90" height="3" rx="1.5" fill="url(#map-tail)"/>'
-         f'<circle r="5" fill="{t["accent"]}" opacity="0.25"/><circle r="2.8" fill="{t["ink"]}"/></g></g>',
-         ]
+         f'<linearGradient id="ast-tail" x1="0" x2="1"><stop offset="0" stop-color="{t["accent"]}" stop-opacity="0"/>'
+         f'<stop offset="1" stop-color="{t["accent"]}" stop-opacity="0.9"/></linearGradient></defs>',
+         sky(13, 30, (12, 8, 888, 176), t, 8),
+         *labels, *dots,
+         f'<g clip-path="url(#map-card)">{"".join(strikes)}</g>']
     return svg(H, "".join(b), t)
-
 
 def build_graph(data_file, out):
     # used by the workflow: python scripts/build.py --graph contributions.json dist
