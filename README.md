@@ -13,20 +13,8 @@ The bug that taught me the most took a week to find. My password reset let anyon
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/head-work-dark.svg?v=17" /><img alt="01 Selected work" src="assets/head-work-light.svg?v=17" width="100%" /></picture>
 <a href="https://trilearn-arman.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-trilearn-dark.svg?v=17" /><img alt="TriLearn: self-hosted college management system with admissions, QR attendance, marks, assignments, real-time notices and a student mobile app." src="assets/work-trilearn-light.svg?v=17" width="100%" /></picture></a>
-
-**Role:** Built solo, end to end.<br>
-**Links:** [Live demo](https://trilearn-arman.vercel.app) · [Source](https://github.com/armancore/TriLearn) · [Tests](https://github.com/armancore/TriLearn/tree/main/backend/test) · [![CI](https://github.com/armancore/TriLearn/actions/workflows/ci.yml/badge.svg)](https://github.com/armancore/TriLearn/actions/workflows/ci.yml)
-<!-- Result: add only if real (users, a college using it, etc.) -->
-
 <a href="https://kiteen.com.np"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-kiteen-nepal-dark.svg?v=17" /><img alt="Kiteen Nepal, client work: online store and admin panel for a kids' shop in Damak." src="assets/work-kiteen-nepal-light.svg?v=17" width="100%" /></picture></a>
-
-**Role:** Built for a kids' shop owner in Damak who asked me to make their online store.<br>
-**Links:** [Live site](https://kiteen.com.np) · Source private (client work)
-<!-- Result: add only if real (live since, orders, owner feedback) -->
-
 <a href="https://sajilo-bus-neon.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/work-sajilo-bus-ticket-dark.svg?v=17" /><img alt="Sajilo Bus Ticket: bus booking with a Django REST API and React frontend, safe seat holds, eSewa payments and QR tickets." src="assets/work-sajilo-bus-ticket-light.svg?v=17" width="100%" /></picture></a>
-
-**Links:** [Live demo](https://sajilo-bus-neon.vercel.app) · [Source](https://github.com/armancore/bus_ticket) · [Tests](https://github.com/armancore/bus_ticket/blob/main/backend/bookings/tests.py)
 
 **Other repos:** [Nepal-Patra](https://github.com/armancore/Nepal-Patra) · [movie-app](https://github.com/armancore/movie-app) · [VibeTyper](https://github.com/armancore/VibeTyper) · [expense-tracker](https://github.com/armancore/expense-tracker) · [Weather-App](https://github.com/armancore/Weather-App) · [task-manager](https://github.com/armancore/task-manager) · [ArticleHub](https://github.com/armancore/ArticleHub) · [portfolio](https://github.com/armancore/portfolio)
 
